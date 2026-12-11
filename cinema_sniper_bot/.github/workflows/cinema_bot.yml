@@ -1,0 +1,77 @@
+name: Egypt IMAX & Cinema Sniper
+
+on:
+  schedule:
+    # GitHub Actions minimum interval is 5 minutes.
+    # For sub-minute polling, run `python -m src.main --loop --interval 45` on a VPS/local PC.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run without submitting payment (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  monitor-and-book:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run Cinema Sniper
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BOOKING_FULL_NAME: ${{ secrets.BOOKING_FULL_NAME }}
+          BOOKING_EMAIL: ${{ secrets.BOOKING_EMAIL }}
+          BOOKING_PHONE: ${{ secrets.BOOKING_PHONE }}
+          CARD_NUMBER: ${{ secrets.CARD_NUMBER }}
+          CARD_EXP_MONTH: ${{ secrets.CARD_EXP_MONTH }}
+          CARD_EXP_YEAR: ${{ secrets.CARD_EXP_YEAR }}
+          CARD_CVV: ${{ secrets.CARD_CVV }}
+          CARD_HOLDER_NAME: ${{ secrets.CARD_HOLDER_NAME }}
+          VOX_EMAIL: ${{ secrets.VOX_EMAIL }}
+          VOX_PASSWORD: ${{ secrets.VOX_PASSWORD }}
+          SCENE_EMAIL: ${{ secrets.SCENE_EMAIL }}
+          SCENE_PASSWORD: ${{ secrets.SCENE_PASSWORD }}
+          PREMIERE_EMAIL: ${{ secrets.PREMIERE_EMAIL }}
+          PREMIERE_PASSWORD: ${{ secrets.PREMIERE_PASSWORD }}
+          FORCE_DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: python -m src.main --once
+
+      - name: Upload debug screenshots on failure or booking
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinema-bot-screenshots
+          path: screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Commit updated state.json
+        run: |
+          git config user.name "cinema-sniper-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update cinema listing state [skip ci]"
+            git push
+          fi

@@ -1,0 +1,66 @@
+# Cinema Sniper Bot Configuration
+# Monitors all movies & formats across Egypt's 3 IMAX chains (Premiere, VOX, Scene).
+
+telegram:
+  notify_on_new_listing: true     # Alert when a movie first appears on Coming Soon / Now Showing
+  notify_on_bookable: true        # Alert the exact moment reservation/booking opens
+  imax_priority_only: false       # false = alert all formats (highlighting IMAX); true = IMAX only
+  movie_keywords: []              # [] = alert on ALL movies; or e.g. ["Dune", "Avengers"] to filter alerts
+
+cinemas:
+  premiere:
+    enabled: true
+    name: "Premiere Cinemas - Americana Plaza"
+    url: "https://www.premiere-cinemas.com/en/cinemas/2"
+    home_url: "https://www.premiere-cinemas.com/"
+    preferred_format: "IMAX"
+
+  vox:
+    enabled: true
+    name: "VOX Cinemas Egypt"
+    url: "https://egy.voxcinemas.com/"
+    preferred_venues:
+      - "Mall of Egypt"
+      - "City Centre Almaza"
+    preferred_format: "IMAX"
+
+  scene:
+    enabled: true
+    name: "Scene Cinemas - District 5"
+    url: "https://district5.scenecinemas.com/"
+    branch_url: "https://district5.scenecinemas.com/branches/scene-district-5.html"
+    preferred_format: "IMAX"
+
+# Safety rules for automatic reservation & payment.
+# A listing will ONLY trigger auto-reserve + pay if enabled=true AND it matches these filters.
+auto_book:
+  enabled: false                  # Flip to true when you are ready for live auto-booking
+  dry_run: true                   # When true, stops right before clicking final "Pay"
+  require_format_match: false     # false = allow all formats below; true = strictly require allowed_formats
+  allowed_formats:
+    - "IMAX"
+    - "IMAX with Laser"
+    - "Infinity Vision"
+    - "MAX"
+    - "4DX"
+    - "MX4D"
+    - "Cinecomfort"
+    - "GOLD"
+    - "Deluxe"
+    - "Standard"
+  movie_keywords:                 # Filter auto-booking by movie title ([] = match any movie)
+    - "Dune"
+    - "Avengers"
+  preferred_dates:                # Leave empty [] to match any available date
+    - "2026-12-17"
+    - "2026-12-18"
+  preferred_time_window:          # 24h HH:MM range
+    start: "17:00"
+    end: "23:59"
+  ticket_count: 1
+  max_price_egp: 600              # Safety cap per ticket
+  seat_preferences:
+    preferred_rows: ["J", "H", "K", "G"]
+    prefer_center: true           # Picks middle seat(s) in the preferred row
+    specific_seats: ["J1", "J10", "J11"]
+  otp_timeout_seconds: 180        # Time to wait for /otp or /cvv reply in Telegram
